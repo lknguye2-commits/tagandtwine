@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tag &amp; Twine — Gift Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ECEFE3;
+    --paper-deep:#E0E4D3;
+    --card:#F4F6EC;
+    --ink:#221F1A;
+    --ink-soft:#565246;
+    --wine:#7C2247;
+    --wine-dark:#591732;
+    --brass:#A9884E;
+    --brass-light:#D9C795;
+    --blush:#E8B9C4;
+    --line: rgba(34,31,26,0.14);
+    --shadow: 0 10px 30px rgba(34,31,26,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:radial-gradient(circle at 1px 1px, rgba(34,31,26,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  a{color:inherit;}
+  button{font-family:'Inter',sans-serif; cursor:pointer;}
+  svg{display:block;}
+
+  .shell{max-width:960px; margin:0 auto; padding:0 24px 120px;}
+  header.top{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:28px 0 18px; position:sticky; top:0; z-index:20;
+    background:linear-gradient(var(--paper) 82%, transparent);
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:34px; height:34px; border-radius:3px; background:var(--wine);
+    display:flex; align-items:center; justify-content:center;
+    transform:rotate(-6deg); box-shadow: var(--shadow); position:relative;
+  }
+  .brand-mark::after{ content:''; position:absolute; top:-6px; left:50%; width:2px; height:8px; background:var(--brass); transform:translateX(-50%); }
+  .brand-mark span{color:var(--brass-light); font-family:'Fraunces',serif; font-weight:600; font-size:16px;}
+  .brand-name{font-family:'Fraunces',serif; font-weight:600; font-size:19px; letter-spacing:0.2px;}
+  .brand-sub{font-size:11px; color:var(--ink-soft); letter-spacing:.08em; text-transform:uppercase; margin-top:1px;}
+
+  .basket-btn{
+    display:flex; align-items:center; gap:8px; background:var(--card);
+    border:1px solid var(--line); border-radius:30px; padding:9px 16px 9px 14px;
+    font-size:13.5px; font-weight:600; box-shadow:var(--shadow); color:var(--ink);
+  }
+  .basket-btn svg{color:var(--ink-soft);}
+  .basket-count{
+    background:var(--wine); color:#fff; font-family:'IBM Plex Mono',monospace;
+    font-size:11px; min-width:19px; height:19px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; padding:0 4px;
+  }
+
+  .string-progress{ display:flex; align-items:center; gap:0; margin:6px 0 34px; }
+  .tag-node{ width:11px; height:11px; border-radius:2px; background:var(--paper-deep); border:1.5px solid var(--line); flex-shrink:0; transform:rotate(45deg); transition:.25s; }
+  .tag-node.done{ background:var(--brass); border-color:var(--brass); }
+  .tag-node.active{ background:var(--wine); border-color:var(--wine); width:13px; height:13px; }
+  .string-seg{ flex:1; height:1px; background-image:linear-gradient(to right, var(--line) 60%, transparent 0%); background-size: 7px 1px; background-repeat:repeat-x; }
+
+  .stage{ display:none; }
+  .stage.visible{ display:block; animation:rise .35s ease; }
+  @keyframes rise{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  .eyebrow{ font-size:11.5px; text-transform:uppercase; letter-spacing:.12em; color:var(--wine); font-weight:700; margin-bottom:10px; }
+  .question{ font-size:clamp(24px,4vw,34px); font-weight:600; line-height:1.15; margin:0 0 8px; max-width:640px;}
+  .subtext{ color:var(--ink-soft); font-size:15px; margin:0 0 28px; }
+
+  .choice-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:12px; margin-bottom:8px;}
+  .choice{
+    background:var(--card); border:1.5px solid var(--line); border-radius:10px;
+    padding:16px 14px; text-align:left; display:flex; flex-direction:column; gap:8px; transition:.15s; position:relative;
+  }
+  .choice:hover{ border-color:var(--brass); transform:translateY(-2px); box-shadow:var(--shadow); }
+  .choice.selected{ border-color:var(--wine); background:#FBF2F5; box-shadow:var(--shadow); }
+  .choice.selected::after{
+    content:''; position:absolute; top:12px; right:12px; width:16px; height:16px;
+    background:var(--wine); border-radius:50%;
+  }
+  .choice.selected::before{
+    content:''; position:absolute; top:16px; right:16px; width:8px; height:5px;
+    border-left:1.5px solid #fff; border-bottom:1.5px solid #fff; transform:rotate(-45deg); z-index:1;
+  }
+  .choice-icon{ color:var(--brass); }
+  .choice-label{ font-weight:600; font-size:14.5px; }
+  .choice-hint{ font-size:12px; color:var(--ink-soft); }
+
+  .chip-row{ display:flex; flex-wrap:wrap; gap:9px; margin-bottom:10px;}
+  .chip{ background:var(--card); border:1.5px solid var(--line); border-radius:30px; padding:9px 16px; font-size:13.5px; font-weight:500; display:flex; align-items:center; gap:6px; }
+  .chip.selected{ background:var(--wine); border-color:var(--wine); color:#fff; }
+
+  textarea{ width:100%; min-height:110px; border:1.5px solid var(--line); border-radius:10px; padding:14px; font-family:'Inter',sans-serif; font-size:14.5px; background:var(--card); resize:vertical; }
+  textarea:focus, input:focus, select:focus{ outline:2px solid var(--brass); outline-offset:1px; }
+
+  .nav-row{ display:flex; justify-content:space-between; align-items:center; margin-top:32px; }
+  .btn{ border:none; border-radius:30px; padding:13px 26px; font-weight:600; font-size:14px; display:inline-flex; align-items:center; gap:8px; transition:.15s; }
+  .btn-primary{ background:var(--wine); color:#fff; box-shadow:0 6px 18px rgba(124,34,71,.28); }
+  .btn-primary:hover{ background:var(--wine-dark); }
+  .btn-primary:disabled{ background:#B9B4A7; box-shadow:none; cursor:not-allowed; }
+  .btn-ghost{ background:transparent; color:var(--ink-soft); padding:13px 8px; }
+  .btn-ghost:hover{ color:var(--ink); }
+  .btn-outline{ background:transparent; border:1.5px solid var(--ink); color:var(--ink); padding:11px 22px; }
+  .btn-outline:hover{ background:var(--ink); color:var(--paper); }
+
+  .results-head{ margin-bottom:24px; }
+  .results-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:18px; }
+
+  .gift-tag{ background:var(--card); border:1.5px solid var(--line); border-radius:4px 12px 12px 4px; padding:18px 16px 16px; position:relative; box-shadow:var(--shadow); }
+  .gift-tag::before{ content:''; position:absolute; left:-1px; top:22px; width:16px; height:16px; background:var(--paper); border:1.5px solid var(--line); border-radius:50%; }
+  .gift-tag::after{ content:''; position:absolute; left:5px; top:29px; width:4px; height:4px; background:var(--ink); border-radius:50%; opacity:.35; }
+  .gift-top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; padding-left:12px;}
+  .gift-icon{ color:var(--wine); }
+  .gift-price{ font-family:'IBM Plex Mono',monospace; font-weight:500; font-size:14px; background:var(--paper-deep); padding:3px 9px; border-radius:20px;}
+  .gift-name{ font-family:'Fraunces',serif; font-weight:600; font-size:17px; margin:0 0 6px; padding-left:12px; line-height:1.25;}
+  .gift-blurb{ font-size:13px; color:var(--ink-soft); margin:0 0 10px; padding-left:12px; line-height:1.45; min-height:36px;}
+  .gift-why{ font-size:11.5px; color:var(--wine); font-weight:600; padding-left:12px; margin-bottom:12px; }
+  .gift-links{ display:flex; flex-wrap:wrap; gap:6px; padding-left:12px; margin-bottom:12px; }
+  .buy-link{ display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; color:var(--ink-soft); text-decoration:none; border:1px solid var(--line); border-radius:20px; padding:5px 10px 5px 8px; background:var(--paper); }
+  .buy-link:hover{ border-color:var(--brass); color:var(--ink); }
+  .buy-link svg{ color:var(--brass); }
+  .gift-actions{ display:flex; gap:8px; padding-left:12px; }
+  .btn-add{ flex:1; background:var(--ink); color:var(--paper); border:none; border-radius:8px; padding:10px; font-size:13px; font-weight:600; }
+  .btn-add.added{ background:var(--brass); }
+  .btn-add:hover{ background:var(--wine); }
+
+  .empty-note{ text-align:center; padding:50px 20px; color:var(--ink-soft); }
+
+  .scrim{ position:fixed; inset:0; background:rgba(34,31,26,.35); opacity:0; pointer-events:none; transition:.25s; z-index:30;}
+  .scrim.open{ opacity:1; pointer-events:auto; }
+  .drawer{ position:fixed; top:0; right:-420px; width:min(400px,92vw); height:100%; background:var(--paper); box-shadow:-10px 0 40px rgba(0,0,0,.18); z-index:31; transition:.3s ease; display:flex; flex-direction:column; }
+  .drawer.open{ right:0; }
+  .drawer-head{ padding:22px 22px 14px; border-bottom:1.5px dashed var(--line); display:flex; justify-content:space-between; align-items:center;}
+  .drawer-title{ font-family:'Fraunces',serif; font-weight:600; font-size:20px;}
+  .drawer-close{ background:none; border:none; color:var(--ink-soft); padding:4px;}
+  .drawer-body{ flex:1; overflow-y:auto; padding:14px 22px; }
+  .basket-item{ display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .basket-item-icon{ color:var(--wine); background:var(--card); border:1px solid var(--line); border-radius:8px; width:42px; height:42px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .basket-item-name{ font-weight:600; font-size:13.5px; margin-bottom:2px;}
+  .basket-item-price{ font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft);}
+  .qty-row{ display:flex; align-items:center; gap:8px; margin-top:6px;}
+  .qty-btn{ width:22px; height:22px; border-radius:50%; border:1px solid var(--line); background:var(--card); font-size:13px; line-height:1;}
+  .remove-link{ font-size:11.5px; color:var(--wine); background:none; border:none; text-decoration:underline; margin-left:auto; align-self:flex-start;}
+  .drawer-foot{ padding:18px 22px 24px; border-top:1.5px dashed var(--line); }
+  .subtotal-row{ display:flex; justify-content:space-between; font-weight:600; margin-bottom:14px; font-size:15px;}
+
+  .path-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:10px 0 6px; }
+  @media (max-width:640px){ .path-grid{ grid-template-columns:1fr; } .choice-grid{ grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); } .form-grid{ grid-template-columns:1fr !important; } }
+  .path-card{ background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:22px 20px; text-align:left; display:flex; flex-direction:column; gap:8px; transition:.15s; }
+  .path-card:hover{ border-color:var(--brass); box-shadow:var(--shadow); transform:translateY(-2px); }
+  .path-card.selected{ border-color:var(--wine); background:#FBF2F5; }
+  .path-icon{ color:var(--wine); margin-bottom:2px;}
+  .path-title{ font-family:'Fraunces',serif; font-weight:600; font-size:18px;}
+  .path-desc{ font-size:13px; color:var(--ink-soft); line-height:1.45;}
+  .path-tag{ display:inline-block; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--brass); }
+
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px;}
+  .form-grid.full{ grid-template-columns:1fr; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:12.5px; font-weight:600; color:var(--ink-soft); }
+  .field input, .field select{ border:1.5px solid var(--line); border-radius:8px; padding:11px 12px; font-size:14px; background:var(--card); font-family:'Inter',sans-serif; }
+  .wrap-options{ display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;}
+  .wrap-swatch{ border:1.5px solid var(--line); border-radius:10px; padding:10px 14px; display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; background:var(--card); }
+  .wrap-swatch.selected{ border-color:var(--wine); background:#FBF2F5; }
+  .swatch-dot{ width:16px; height:16px; border-radius:4px; }
+
+  .order-list{ margin:16px 0; border:1.5px dashed var(--line); border-radius:12px; padding:6px 16px; background:var(--card);}
+  .order-list .basket-item{ padding:12px 0; }
+  .order-item-links{ display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;}
+  .order-total{ background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:10px 0; margin-top:2px;}
+  .total-line{ display:flex; justify-content:space-between; padding:6px 16px; font-size:13.5px; color:var(--ink-soft);}
+  .total-line.grand{ font-weight:700; font-size:15.5px; color:var(--ink); border-top:1px dashed var(--line); margin-top:4px; padding-top:12px;}
+  .total-hint{ padding:0 16px 12px; font-size:11.5px; color:var(--ink-soft);}
+
+  .section-heading{ font-family:'Fraunces',serif; font-size:17px; font-weight:600; margin:26px 0 4px; display:flex; align-items:center; gap:8px;}
+  .pay-disclaimer{ display:flex; align-items:center; gap:7px; font-size:12px; color:var(--ink-soft); margin-top:14px; }
+  .pay-disclaimer svg{ flex-shrink:0; color:var(--brass); }
+
+  .confirm-wrap{ text-align:center; padding:40px 10px 10px; }
+  .confirm-stamp{ width:74px; height:74px; border-radius:50%; background:var(--wine); color:#fff; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:var(--shadow); }
+  .confirm-order-no{ font-family:'IBM Plex Mono',monospace; background:var(--card); border:1px dashed var(--line); display:inline-block; padding:8px 16px; border-radius:8px; margin:14px 0 24px; font-size:13px;}
+
+  .footer-note{ margin-top:70px; padding-top:24px; border-top:1.5px dashed var(--line); font-size:12px; color:var(--ink-soft); line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark"><span>&amp;</span></div>
+      <div>
+        <div class="brand-name">Tag &amp; Twine</div>
+        <div class="brand-sub">Gift Finder &amp; Concierge</div>
+      </div>
+    </div>
+    <button class="basket-btn" onclick="openDrawer()" id="basketBtn">
+      Basket <span class="basket-count" id="basketCount">0</span>
+    </button>
+  </header>
+
+  <div id="surveyView">
+    <div class="string-progress" id="progressBar"></div>
+
+    <div class="stage" data-step="0">
+      <div class="eyebrow">Step 1 of 6</div>
+      <h1 class="question">Who are you shopping for?</h1>
+      <p class="subtext">Pick the closest match — you can add detail later.</p>
+      <div class="choice-grid" id="relationshipGrid"></div>
+      <div class="nav-row"><span></span><button class="btn btn-primary" onclick="nextStep()" id="next0" disabled>Continue →</button></div>
+    </div>
+
+    <div class="stage" data-step="1">
+      <div class="eyebrow">Step 2 of 6</div>
+      <h1 class="question">What's the occasion?</h1>
+      <p class="subtext">This helps us match tone as well as taste.</p>
+      <div class="choice-grid" id="occasionGrid"></div>
+      <div class="nav-row"><button class="btn btn-ghost" onclick="prevStep()">← Back</button><button class="btn btn-primary" onclick="nextStep()" id="next1" disabled>Continue →</button></div>
+    </div>
+
+    <div class="stage" data-step="2">
+      <div class="eyebrow">Step 3 of 6</div>
+      <h1 class="question">Roughly how old are they?</h1>
+      <p class="subtext">Just a range — nothing precise needed.</p>
+      <div class="choice-grid" id="ageGrid"></div>
+      <div class="nav-row"><button class="btn btn-ghost" onclick="prevStep()">← Back</button><button class="btn btn-primary" onclick="nextStep()" id="next2" disabled>Continue →</button></div>
+    </div>
+
+    <div class="stage" data-step="3">
+      <div class="eyebrow">Step 4 of 6</div>
+      <h1 class="question">What are they into?</h1>
+      <p class="subtext">Select as many as fit — the more, the sharper our picks.</p>
+      <div class="chip-row" id="interestChips"></div>
+      <div class="field" style="margin-top:6px;">
+        <label for="customInterest">Not on the list? Add your own</label>
+        <input type="text" id="customInterest" placeholder="e.g. vintage cameras, houseplants, Formula 1, true crime podcasts..." oninput="onCustomInterestInput()">
+      </div>
+      <div class="nav-row"><button class="btn btn-ghost" onclick="prevStep()">← Back</button><button class="btn btn-primary" onclick="nextStep()" id="next3" disabled>Continue →</button></div>
+    </div>
+
+    <div class="stage" data-step="4">
+      <div class="eyebrow">Step 5 of 6</div>
+      <h1 class="question">What's your budget?</h1>
+      <p class="subtext">Per gift, roughly.</p>
+      <div class="choice-grid" id="budgetGrid"></div>
+      <div class="nav-row"><button class="btn btn-ghost" onclick="prevStep()">← Back</button><button class="btn btn-primary" onclick="nextStep()" id="next4" disabled>Continue →</button></div>
+    </div>
+
+    <div class="stage" data-step="5">
+      <div class="eyebrow">Step 6 of 6</div>
+      <h1 class="question">Anything else that would help?</h1>
+      <p class="subtext">Inside jokes, brands they love, things they've mentioned wanting — optional, but it sharpens the picks.</p>
+      <textarea id="freeText" placeholder="e.g. She just started rock climbing, drinks way too much oat-milk coffee, and is obsessed with her cat..."></textarea>
+      <div class="nav-row"><button class="btn btn-ghost" onclick="prevStep()">← Back</button><button class="btn btn-primary" onclick="showResults()">See gift suggestions →</button></div>
+    </div>
+  </div>
+
+  <div id="resultsView" style="display:none;">
+    <div class="results-head">
+      <div class="eyebrow">Your matches</div>
+      <h1 class="question" id="resultsHeadline" style="font-size:28px;">Here's what we'd send</h1>
+      <p class="subtext" id="resultsSub"></p>
+      <button class="btn btn-outline" onclick="backToSurvey()" style="margin-bottom:22px;">← Adjust answers</button>
+    </div>
+    <div class="results-grid" id="resultsGrid"></div>
+    <div class="nav-row" style="margin-top:36px;">
+      <span></span>
+      <button class="btn btn-primary" onclick="goCheckout()">Review basket &amp; checkout →</button>
+    </div>
+  </div>
+
+  <div id="checkoutView" style="display:none;">
+    <div class="eyebrow">Final step</div>
+    <h1 class="question" style="font-size:28px;">How should we finish this?</h1>
+    <p class="subtext">Choose how you'd like to handle the items in your basket.</p>
+
+    <div class="path-grid">
+      <button class="path-card" id="pathSelf" onclick="choosePath('self')">
+        <div class="path-icon" id="pathIconSelf"></div>
+        <div class="path-tag">Self-checkout</div>
+        <div class="path-title">I'll take it from here</div>
+        <div class="path-desc">Get direct links to buy each item on Amazon or a specialty retailer, and check out there yourself.</div>
+      </button>
+      <button class="path-card" id="pathConcierge" onclick="choosePath('concierge')">
+        <div class="path-icon" id="pathIconConcierge"></div>
+        <div class="path-tag">Full concierge</div>
+        <div class="path-title">Wrap &amp; deliver it for me</div>
+        <div class="path-desc">We source every item, gift-wrap it by hand, and ship it straight to your recipient's door.</div>
+      </button>
+    </div>
+
+    <div id="orderSummary" class="order-list"></div>
+    <div class="order-total" id="orderTotal"></div>
+
+    <div id="selfPanel" style="display:none; margin-top:22px;">
+      <p class="subtext" style="margin-bottom:6px;">Each item above links to where you can buy it. You'll pay directly on the retailer's own site.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="copyList()">Copy list with links</button>
+        <button class="btn btn-outline" onclick="emailList()">Email me this list</button>
+      </div>
+    </div>
+
+    <div id="conciergePanel" style="display:none; margin-top:8px;">
+      <div class="section-heading" id="wrapHeading"></div>
+      <div class="wrap-options" id="wrapOptions"></div>
+
+      <div class="form-grid full">
+        <div class="field"><label>Gift message (we'll handwrite it on a card)</label><input type="text" id="giftMessage" placeholder="Happy birthday! Love, Sam" maxlength="140"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Recipient name</label><input type="text" id="rName" placeholder="Jordan Rivera"></div>
+        <div class="field"><label>Phone (for delivery updates)</label><input type="text" id="rPhone" placeholder="(555) 010-0192"></div>
+        <div class="field" style="grid-column:1 / -1;"><label>Street address</label><input type="text" id="rStreet" placeholder="123 Maple Ave, Apt 4B"></div>
+        <div class="field"><label>City</label><input type="text" id="rCity" placeholder="Salt Lake City"></div>
+        <div class="field"><label>State</label><input type="text" id="rState" placeholder="UT"></div>
+        <div class="field"><label>ZIP</label><input type="text" id="rZip" placeholder="84101"></div>
+        <div class="field"><label>Delivery date</label><input type="date" id="rDate"></div>
+      </div>
+
+      <div class="section-heading" id="paymentHeading"></div>
+      <div class="form-grid full">
+        <div class="field"><label>Name on card</label><input type="text" id="cardName" placeholder="Jordan Rivera"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field" style="grid-column:1 / -1;"><label>Card number</label><input type="text" id="cardNumber" placeholder="4242 4242 4242 4242" maxlength="19" oninput="formatCardNumber(this)"></div>
+        <div class="field"><label>Expiry</label><input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)"></div>
+        <div class="field"><label>CVC</label><input type="text" id="cardCvc" placeholder="123" maxlength="4"></div>
+      </div>
+      <div class="pay-disclaimer" id="payDisclaimer"></div>
+
+      <div class="nav-row" style="margin-top:26px;">
+        <span></span>
+        <button class="btn btn-primary" onclick="placeConciergeOrder()">Confirm &amp; place order →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmView" style="display:none;">
+    <div class="confirm-wrap">
+      <div class="confirm-stamp" id="confirmStamp"></div>
+      <h1 class="question" style="font-size:26px;">Order placed</h1>
+      <p class="subtext" id="confirmSub">We'll take it from here.</p>
+      <div class="confirm-order-no mono" id="confirmOrderNo"></div>
+      <div><button class="btn btn-outline" onclick="startOver()">Start a new search</button></div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Prototype demo — no real orders are placed and no payment is actually charged. Retailer links open real search results pages; suggestions are generated locally from your answers against a sample gift catalog.
+  </div>
+</div>
+
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-title">Your basket</div>
+    <button class="drawer-close" onclick="closeDrawer()" id="drawerCloseBtn"></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">
+    <div class="subtotal-row"><span>Subtotal</span><span class="mono" id="drawerSubtotal">$0</span></div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="goCheckout()">Checkout →</button>
+  </div>
+</div>
+
+<script>
+/* ---------------- ICONS (minimal line-icon set, no emoji) ---------------- */
+const ICONS = {
+  heart:`<path d="M12 20.5s-7-4.2-9.3-8.4C.9 8.4 2.4 4.8 5.8 4.3 8 4 10 5.1 12 7.4 14 5.1 16 4 18.2 4.3c3.4.5 4.9 4.1 3.1 7.8C19 16.3 12 20.5 12 20.5z"/>`,
+  person:`<circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c1-4.2 3.9-6.3 7.2-6.3s6.2 2.1 7.2 6.3"/>`,
+  people:`<circle cx="8.5" cy="8.5" r="3"/><circle cx="16" cy="9.5" r="2.4"/><path d="M3 20c.8-3.6 3-5.4 5.5-5.4S13 16.4 13.8 20"/><path d="M13.6 20c.6-2.7 2.2-4.1 4-4.1s3.5 1.4 4.1 4.1"/>`,
+  briefcase:`<rect x="3" y="8" width="18" height="11" rx="1.6"/><path d="M8.2 8V6.3A2.3 2.3 0 0 1 10.5 4h3A2.3 2.3 0 0 1 15.8 6.3V8"/><path d="M3 13.2h18"/>`,
+  leaf:`<path d="M5 19.5c8.5 1.4 14.5-5 14.5-13.5-8.5 0-14.5 5-14.5 13.5z"/><path d="M5 19.5c2.3-3.4 5-6.5 9.5-9.7"/>`,
+  book:`<path d="M4 5.6c2-1 5-1.2 8 .1v13.4c-3-1.3-6-1.1-8 0V5.6z"/><path d="M20 5.6c-2-1-5-1.2-8 .1v13.4c3-1.3 6-1.1 8 0V5.6z"/>`,
+  star:`<path d="M12 3.5l1.8 5.6 5.7.1-4.6 3.5 1.7 5.6L12 15l-4.6 3.3 1.7-5.6-4.6-3.5 5.7-.1L12 3.5z"/>`,
+  cake:`<rect x="4" y="12.5" width="16" height="6.5" rx="1.3"/><path d="M4 15.5h16"/><path d="M8 12.5V10M12 12.5V10M16 12.5V10"/><path d="M8 10c0-1-.9-1.2-.9-2.2S8 6 8 6M12 10c0-1-.9-1.2-.9-2.2S12 6 12 6M16 10c0-1-.9-1.2-.9-2.2S16 6 16 6"/>`,
+  rings:`<circle cx="9" cy="14.2" r="4"/><circle cx="15" cy="14.2" r="4"/>`,
+  snowflake:`<path d="M12 3v18"/><path d="M5.5 7l13 10"/><path d="M18.5 7l-13 10"/>`,
+  cap:`<path d="M2 9.5 12 5l10 4.5-10 4.5-10-4.5z"/><path d="M6.2 11.8v4c0 1.6 2.6 2.9 5.8 2.9s5.8-1.3 5.8-2.9v-4"/><path d="M21.5 9.5v5.6"/>`,
+  home:`<path d="M4 11.5 12 4.5l8 7"/><path d="M6 10.3v9.2h12v-9.2"/><path d="M10 19.5v-5.2h4v5.2"/>`,
+  sun:`<circle cx="12" cy="13" r="4.1"/><path d="M12 4.5v2M5.2 13h2M16.8 13h2M7.2 8l1.4 1.4M16.8 8l-1.4 1.4"/><path d="M3.5 19h17"/>`,
+  flower:`<circle cx="12" cy="12" r="1.8"/><path d="M12 4.3c1.7 0 2.9 1.4 2.9 3S13.7 10 12 10s-2.9-1.1-2.9-2.7 1.2-3 2.9-3z"/><path d="M12 14c1.7 0 2.9 1.4 2.9 3s-1.2 2.7-2.9 2.7-2.9-1.1-2.9-2.7 1.2-3 2.9-3z"/><path d="M4.3 12c0-1.7 1.4-2.9 3-2.9S10 10.3 10 12s-1.1 2.9-2.7 2.9-3-1.2-3-2.9z"/><path d="M14 12c0-1.7 1.4-2.9 3-2.9s2.7 1.2 2.7 2.9-1.1 2.9-2.7 2.9S14 13.7 14 12z"/>`,
+  coffee:`<path d="M5.2 9h11v6.2a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z"/><path d="M16.2 10.3h1.3a2.4 2.4 0 0 1 0 4.9h-1.3"/><path d="M8.2 5.8c0-.9.9-1.1.9-2S8.2 2 8.2 2M12 5.8c0-.9.9-1.1.9-2S12 2 12 2"/>`,
+  mountain:`<path d="M2 19 8.5 8l3.8 6 2-2.8L21 19H2z"/><circle cx="16.5" cy="6.3" r="1.5"/>`,
+  headphones:`<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="2.7" y="14" width="4" height="6" rx="1.3"/><rect x="17.3" y="14" width="4" height="6" rx="1.3"/>`,
+  shirt:`<path d="M8.3 4 4.5 7l1.9 3 1.9-1v11h7.4V9l1.9 1 1.9-3-3.8-3-1.9 2h-3.7L8.3 4z"/>`,
+  dumbbell:`<path d="M4.5 9.5v5M19.5 9.5v5M6.3 7.8v8.4M17.7 7.8v8.4M2.5 12h3.8M17.7 12h3.8M6.3 12h11.4"/>`,
+  pen:`<path d="M4 20.2 5 16 15.8 5.2l3 3L8 19l-4 1.2z"/><path d="M13.2 7.8l3 3"/>`,
+  music:`<path d="M9 18V5.3L20 3.2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16.2" r="2.5"/>`,
+  suitcase:`<rect x="3" y="7.2" width="18" height="12.8" rx="1.6"/><path d="M9 7.2V5.5A1.4 1.4 0 0 1 10.4 4.1h3.2a1.4 1.4 0 0 1 1.4 1.4v1.7"/><path d="M3 13h18"/>`,
+  paw:`<circle cx="7" cy="9.2" r="1.6"/><circle cx="11.2" cy="6.6" r="1.6"/><circle cx="15.3" cy="6.6" r="1.6"/><circle cx="18.6" cy="9.6" r="1.6"/><path d="M8 19.3c-2 0-3.1-1.6-2.7-3.2.4-1.7 2.1-3.1 4.1-3.3 1-.1 1.7.4 2.4.4s1.4-.5 2.4-.4c2 .2 3.7 1.6 4.1 3.3.4 1.6-.7 3.2-2.7 3.2-1.5 0-2.2-.8-3.8-.8s-2.3.8-3.8.8z"/>`,
+  dice:`<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.3" cy="8.3" r="1.1"/><circle cx="15.7" cy="8.3" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="8.3" cy="15.7" r="1.1"/><circle cx="15.7" cy="15.7" r="1.1"/>`,
+  sprout:`<path d="M12 21v-8.6"/><path d="M12 12.4C12 8 8.3 6 4.5 6c0 4.4 3 6.9 7.5 6.9z"/><path d="M12 12.4c0-3.8 3.3-5.7 7-5.7 0 4-2.8 6.1-7 6.1z"/>`,
+  drop:`<path d="M12 3.3s6 6.9 6 11.1a6 6 0 1 1-12 0c0-4.2 6-11.1 6-11.1z"/>`,
+  cozy:`<path d="M3.5 15.2c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3.5 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M4.5 10h15v3h-15z"/>`,
+  candle:`<rect x="10" y="9.2" width="4" height="10.8" rx="1"/><path d="M12 9.2c0-1-1-1.3-1-2.3S12 5 12 5"/><path d="M6 20h12"/>`,
+  blocks:`<rect x="3" y="10.5" width="7" height="7" rx="1"/><rect x="14" y="10.5" width="7" height="7" rx="1"/><rect x="8.5" y="3.5" width="7" height="7" rx="1"/>`,
+  tool:`<path d="M14.9 6.5a4 4 0 0 0-5.5 5.5L3.5 18l2.5 2.5 6-5.9a4 4 0 0 0 5.5-5.5l-2.6 2.6-2-2 2.5-2.6z"/>`,
+  envelope:`<rect x="3" y="6.2" width="18" height="12.6" rx="1.6"/><path d="M3.6 7.2l8.4 6.4 8.4-6.4"/>`,
+  bag:`<path d="M6 8.3h12l1 11.4H5L6 8.3z"/><path d="M9 8.3V6.3a3 3 0 0 1 6 0v2"/>`,
+  gift:`<rect x="3" y="9.5" width="18" height="10.5" rx="1"/><path d="M3 13.5h18"/><path d="M12 9.5v10.5"/><path d="M12 9.5c-2 0-3.9-1.2-3.9-3 0-1.4.9-2.3 2.1-2.3 1.5 0 2.7 1.5 1.8 3.2M12 9.5c2 0 3.9-1.2 3.9-3 0-1.4-.9-2.3-2.1-2.3-1.5 0-2.7 1.5-1.8 3.2"/>`,
+  check:`<path d="M4 12.5l5.3 5.3L20 6.8"/>`,
+  basket:`<path d="M4 9h16l-1.4 9.8a2 2 0 0 1-2 1.7H7.4a2 2 0 0 1-2-1.7L4 9z"/><path d="M8 9l1-4.2A2.3 2.3 0 0 1 11.3 3h1.4A2.3 2.3 0 0 1 15 4.8L16 9"/><path d="M9.5 12.8v3.6M14.5 12.8v3.6"/>`,
+  card:`<rect x="2.5" y="5.8" width="19" height="12.4" rx="2"/><path d="M2.5 10h19"/><path d="M6 14.5h4"/>`,
+  lock:`<rect x="5" y="10.8" width="14" height="9" rx="1.6"/><path d="M8 10.8V8a4 4 0 0 1 8 0v2.8"/>`,
+  link:`<path d="M10 14 20 4"/><path d="M14 4h6v6"/><path d="M18 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H11"/>`,
+  close:`<path d="M6 6l12 12M18 6 6 18"/>`,
+};
+function icon(name, size=22, sw=1.6){
+  const body = ICONS[name] || ICONS.star;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+
+/* ---------------- RETAILERS ---------------- */
+const RETAILERS = {
+  AMAZON:{name:'Amazon', url:'https://www.amazon.com/s?k='},
+  ETSY:{name:'Etsy', url:'https://www.etsy.com/search?q='},
+  REI:{name:'REI', url:'https://www.rei.com/search?q='},
+  BESTBUY:{name:'Best Buy', url:'https://www.bestbuy.com/site/searchpage.jsp?st='},
+  NORDSTROM:{name:'Nordstrom', url:'https://www.nordstrom.com/sr?keyword='},
+  TARGET:{name:'Target', url:'https://www.target.com/s?searchTerm='},
+  SEPHORA:{name:'Sephora', url:'https://www.sephora.com/search?keyword='},
+  WSONOMA:{name:'Williams Sonoma', url:'https://www.williams-sonoma.com/search/results.html?words='},
+  HOMEDEPOT:{name:'The Home Depot', url:'https://www.homedepot.com/s/'},
+  MICHAELS:{name:'Michaels', url:'https://www.michaels.com/search?q='},
+};
+function retailerLinks(g){
+  const q = encodeURIComponent(g.name);
+  const links = [{name:'Amazon', url:RETAILERS.AMAZON.url+q}];
+  if(g.alt && RETAILERS[g.alt]) links.push({name:RETAILERS[g.alt].name, url:RETAILERS[g.alt].url+q});
+  return links;
+}
+
+/* ---------------- DATA ---------------- */
+const RELATIONSHIPS = [
+  {id:'partner', label:'Partner / Spouse', icon:'heart'},
+  {id:'parent', label:'Parent', icon:'person'},
+  {id:'sibling', label:'Sibling', icon:'people'},
+  {id:'friend', label:'Friend', icon:'people'},
+  {id:'coworker', label:'Coworker / Boss', icon:'briefcase'},
+  {id:'kid', label:'Kid', icon:'person'},
+  {id:'grandparent', label:'Grandparent', icon:'leaf'},
+  {id:'teacher', label:'Teacher', icon:'book'},
+  {id:'other', label:'Someone else', icon:'star'},
+];
+const OCCASIONS = [
+  {id:'birthday', label:'Birthday', icon:'cake'},
+  {id:'anniversary', label:'Anniversary', icon:'rings'},
+  {id:'wedding', label:'Wedding', icon:'rings'},
+  {id:'holiday', label:'Holiday season', icon:'snowflake'},
+  {id:'graduation', label:'Graduation', icon:'cap'},
+  {id:'housewarming', label:'Housewarming', icon:'home'},
+  {id:'thankyou', label:'Thank you', icon:'heart'},
+  {id:'retirement', label:'Retirement', icon:'sun'},
+  {id:'justbecause', label:'Just because', icon:'flower'},
+];
+const AGE_RANGES = [
+  {id:'baby', label:'0–4', hint:'Baby & toddler'},
+  {id:'kid', label:'5–12', hint:'Kid'},
+  {id:'teen', label:'13–19', hint:'Teen'},
+  {id:'young_adult', label:'20–29', hint:'Young adult'},
+  {id:'adult', label:'30–49', hint:'Adult'},
+  {id:'midlife', label:'50–64', hint:'Midlife'},
+  {id:'senior', label:'65+', hint:'Senior'},
+];
+const INTERESTS = [
+  'Foodie & Coffee','Outdoors & Adventure','Bookworm','Tech & Gadgets','Fashion & Style',
+  'Home & Cozy','Fitness & Wellness','Creative & Crafty','Music','Travel','Pets & Animals',
+  'Games','Gardening','Self-care & Spa'
+];
+const BUDGETS = [
+  {id:1, label:'Under $25', hint:'Small & thoughtful'},
+  {id:2, label:'$25 – $50', hint:'Solid go-to'},
+  {id:3, label:'$50 – $100', hint:'A real gift'},
+  {id:4, label:'$100 – $250', hint:'A splurge'},
+  {id:5, label:'$250+', hint:'The big one'},
+];
+
+const GIFTS = [
+  {id:1,name:'Pour-Over Coffee Kit',price:42,icon:'coffee',alt:'WSONOMA',blurb:'A slow, ritual-worthy coffee setup for the person who takes their brew seriously.',rel:['partner','parent','friend','coworker'],occ:['birthday','housewarming','justbecause'],age:['young_adult','adult','midlife','senior'],int:['Foodie & Coffee','Home & Cozy']},
+  {id:2,name:'Trail Hydration Pack',price:68,icon:'mountain',alt:'REI',blurb:'A lightweight daypack built for long trails and longer views.',rel:['friend','partner','sibling'],occ:['birthday','graduation'],age:['teen','young_adult','adult','midlife'],int:['Outdoors & Adventure','Fitness & Wellness']},
+  {id:3,name:'Leather Reading Journal',price:34,icon:'book',alt:'ETSY',blurb:'Hand-bound pages for marginalia, quotes, and half-finished thoughts.',rel:['friend','coworker','teacher','partner'],occ:['birthday','graduation','thankyou'],age:['teen','young_adult','adult','midlife','senior'],int:['Bookworm','Creative & Crafty']},
+  {id:4,name:'Noise-Cancelling Earbuds',price:129,icon:'headphones',alt:'BESTBUY',blurb:'Studio-quiet sound for commutes, flights, and focus blocks.',rel:['partner','sibling','friend','kid'],occ:['birthday','graduation','holiday'],age:['teen','young_adult','adult','midlife'],int:['Tech & Gadgets','Music']},
+  {id:5,name:'Hand-Rolled Silk Scarf',price:88,icon:'shirt',alt:'NORDSTROM',blurb:'A single, beautifully finished piece that dresses up everything.',rel:['partner','parent','friend'],occ:['anniversary','birthday','holiday'],age:['young_adult','adult','midlife','senior'],int:['Fashion & Style']},
+  {id:6,name:'Weighted Throw Blanket',price:58,icon:'cozy',alt:'ETSY',blurb:'Fifteen pounds of evenly-distributed calm for the couch.',rel:['partner','parent','friend','other'],occ:['housewarming','justbecause','birthday'],age:['young_adult','adult','midlife','senior'],int:['Home & Cozy','Self-care & Spa']},
+  {id:7,name:'Adjustable Kettlebell Set',price:95,icon:'dumbbell',alt:'TARGET',blurb:'One handle, five weights — a whole home gym in a corner.',rel:['partner','sibling','friend'],occ:['birthday','justbecause'],age:['young_adult','adult','midlife'],int:['Fitness & Wellness']},
+  {id:8,name:'Watercolor Studio Kit',price:46,icon:'pen',alt:'MICHAELS',blurb:'Everything needed to make a genuinely decent first painting.',rel:['friend','kid','partner'],occ:['birthday','justbecause'],age:['kid','teen','young_adult','adult','midlife'],int:['Creative & Crafty']},
+  {id:9,name:'Retro Vinyl Turntable',price:189,icon:'music',alt:'BESTBUY',blurb:'Warm, needle-drop sound for a record collection that deserves it.',rel:['partner','sibling','friend'],occ:['birthday','graduation','anniversary'],age:['teen','young_adult','adult','midlife'],int:['Music']},
+  {id:10,name:'Carry-On Packing Cubes',price:39,icon:'suitcase',alt:'REI',blurb:"The upgrade every frequent flier didn't know they needed.",rel:['friend','coworker','partner','parent'],occ:['graduation','birthday','justbecause'],age:['teen','young_adult','adult','midlife','senior'],int:['Travel']},
+  {id:11,name:'Pet Tag & Bandana Set',price:22,icon:'paw',alt:'ETSY',blurb:'A small, sweet upgrade for the four-legged family member.',rel:['friend','partner','coworker'],occ:['justbecause','birthday'],age:['young_adult','adult','midlife'],int:['Pets & Animals']},
+  {id:12,name:'Strategy Board Game Bundle',price:54,icon:'dice',alt:'TARGET',blurb:'Three games deep enough for game night regulars.',rel:['friend','sibling','kid','partner'],occ:['birthday','holiday','justbecause'],age:['kid','teen','young_adult','adult','midlife'],int:['Games']},
+  {id:13,name:'Raised Garden Planter Kit',price:72,icon:'sprout',alt:'HOMEDEPOT',blurb:'Everything to start a tidy backyard vegetable patch.',rel:['parent','grandparent','friend'],occ:['housewarming','birthday','retirement'],age:['young_adult','adult','midlife','senior'],int:['Gardening','Home & Cozy']},
+  {id:14,name:'Spa Day Gift Set',price:48,icon:'drop',alt:'SEPHORA',blurb:'A proper soak-and-unwind kit, no appointment required.',rel:['friend','partner','coworker','parent'],occ:['birthday','thankyou','justbecause'],age:['young_adult','adult','midlife','senior'],int:['Self-care & Spa']},
+  {id:15,name:'Personalized Star Map Print',price:65,icon:'star',alt:'ETSY',blurb:'The exact sky from a date, a wedding, a first meeting.',rel:['partner','parent','friend'],occ:['anniversary','wedding','birthday'],age:['young_adult','adult','midlife'],int:['Creative & Crafty','Home & Cozy']},
+  {id:16,name:'Compact Espresso Machine',price:249,icon:'coffee',alt:'WSONOMA',blurb:'Café-grade shots from a machine that fits on any counter.',rel:['partner','parent','sibling'],occ:['wedding','anniversary','housewarming'],age:['young_adult','adult','midlife'],int:['Foodie & Coffee']},
+  {id:17,name:'Smart Fitness Watch',price:219,icon:'dumbbell',alt:'BESTBUY',blurb:'Tracks the run, the sleep, and everything in between.',rel:['partner','sibling','friend','kid'],occ:['birthday','graduation'],age:['teen','young_adult','adult','midlife'],int:['Tech & Gadgets','Fitness & Wellness']},
+  {id:18,name:'Hand-Poured Candle Trio',price:28,icon:'candle',alt:'ETSY',blurb:'Three warm, unfussy scents in a gift-ready box.',rel:['coworker','friend','teacher'],occ:['thankyou','holiday','housewarming'],age:['young_adult','adult','midlife','senior'],int:['Home & Cozy','Self-care & Spa']},
+  {id:19,name:'Coffee Subscription, 3 Months',price:54,icon:'coffee',alt:'ETSY',blurb:'A fresh bag from a different roaster shows up monthly.',rel:['parent','friend','coworker'],occ:['justbecause','thankyou','retirement'],age:['young_adult','adult','midlife','senior'],int:['Foodie & Coffee']},
+  {id:20,name:"Kids' STEM Building Set",price:36,icon:'blocks',alt:'TARGET',blurb:'Motorized gears and bridges for a curious kid.',rel:['kid'],occ:['birthday','holiday'],age:['kid'],int:['Games','Creative & Crafty']},
+  {id:21,name:'Engraved Multi-Tool',price:58,icon:'tool',alt:'REI',blurb:'A pocket-sized tool that earns a permanent spot in the bag.',rel:['partner','sibling','friend','coworker'],occ:['graduation','retirement','thankyou'],age:['young_adult','adult','midlife','senior'],int:['Outdoors & Adventure']},
+  {id:22,name:'Cashmere Beanie & Glove Set',price:44,icon:'shirt',alt:'NORDSTROM',blurb:'Soft, warm, and dressy enough for anywhere cold.',rel:['partner','parent','friend','sibling'],occ:['holiday','birthday'],age:['teen','young_adult','adult','midlife','senior'],int:['Fashion & Style','Outdoors & Adventure']},
+  {id:23,name:'Custom Family Recipe Book',price:52,icon:'book',alt:'ETSY',blurb:'Handwritten family recipes, printed and bound properly.',rel:['parent','grandparent','sibling'],occ:['holiday','retirement','justbecause'],age:['young_adult','adult','midlife','senior'],int:['Foodie & Coffee','Creative & Crafty']},
+  {id:24,name:'Mini Bluetooth Turntable Speaker',price:65,icon:'music',alt:'BESTBUY',blurb:'A pocket-sized speaker with real warmth to the sound.',rel:['friend','coworker','kid','partner'],occ:['birthday','housewarming'],age:['teen','young_adult','adult','midlife'],int:['Music','Tech & Gadgets']},
+  {id:25,name:'Fine-Tip Drawing Tablet',price:145,icon:'pen',alt:'BESTBUY',blurb:'A pressure-sensitive tablet for digital sketching and design.',rel:['kid','friend','partner','sibling'],occ:['birthday','graduation'],age:['teen','young_adult','adult','midlife'],int:['Creative & Crafty','Tech & Gadgets']},
+  {id:26,name:'Luxury Robe & Slipper Set',price:95,icon:'cozy',alt:'NORDSTROM',blurb:'Hotel-soft, floor-length, and worth the upgrade.',rel:['partner','parent','friend'],occ:['anniversary','birthday','wedding'],age:['young_adult','adult','midlife','senior'],int:['Self-care & Spa','Home & Cozy']},
+  {id:27,name:'Desk Plant Trio',price:32,icon:'sprout',alt:'ETSY',blurb:'Three low-maintenance plants in matching ceramic pots.',rel:['coworker','friend'],occ:['housewarming','thankyou'],age:['young_adult','adult','midlife'],int:['Gardening','Home & Cozy']},
+  {id:28,name:'Stationery & Wax Seal Set',price:24,icon:'envelope',alt:'ETSY',blurb:'For the person who still writes real letters.',rel:['teacher','friend','grandparent'],occ:['thankyou','justbecause'],age:['young_adult','adult','midlife','senior'],int:['Creative & Crafty']},
+];
+const WRAP_STYLES = [
+  {id:'kraft', label:'Kraft & brass twine', color:'#A9884E'},
+  {id:'blush', label:'Blush ribbon', color:'#E8B9C4'},
+  {id:'wine', label:'Deep wine foil', color:'#7C2247'},
+];
+
+/* ---------------- STATE ---------------- */
+let step = 0;
+const totalSteps = 6;
+const answers = { relationship:null, occasion:null, ageRange:null, interests:[], customInterest:'', budget:null, freeText:'' };
+let basket = {};
+let matches = [];
+let selectedPath = null;
+let selectedWrap = 'kraft';
+
+/* one-time icon injections into static chrome */
+document.getElementById('basketBtn').insertAdjacentHTML('afterbegin', icon('basket',17)+' ');
+document.getElementById('drawerCloseBtn').innerHTML = icon('close',16);
+document.getElementById('pathIconSelf').innerHTML = icon('bag',26);
+document.getElementById('pathIconConcierge').innerHTML = icon('gift',26);
+document.getElementById('confirmStamp').innerHTML = icon('check',30,2);
+document.getElementById('wrapHeading').innerHTML = icon('gift',18)+' <span>Gift wrap style</span>';
+document.getElementById('paymentHeading').innerHTML = icon('card',18)+' <span>Payment</span>';
+document.getElementById('payDisclaimer').innerHTML = icon('lock',14)+' <span>Payments are simulated for this demo — no card is charged.</span>';
+
+/* ---------------- RENDER STATIC CHOICES ---------------- */
+function buildChoiceGrid(containerId, items, groupKey){
+  const el = document.getElementById(containerId);
+  el.innerHTML = items.map(it => `
+    <button class="choice" data-id="${it.id}" onclick="selectSingle('${groupKey}','${it.id}','${containerId}')">
+      ${it.icon ? `<div class="choice-icon">${icon(it.icon,22)}</div>` : ''}
+      <div class="choice-label">${it.label}</div>
+      ${it.hint ? `<div class="choice-hint">${it.hint}</div>` : ''}
+    </button>`).join('');
+}
+buildChoiceGrid('relationshipGrid', RELATIONSHIPS, 'relationship');
+buildChoiceGrid('occasionGrid', OCCASIONS, 'occasion');
+buildChoiceGrid('ageGrid', AGE_RANGES, 'ageRange');
+buildChoiceGrid('budgetGrid', BUDGETS, 'budget');
+
+document.getElementById('interestChips').innerHTML = INTERESTS.map(name => `
+  <button class="chip" data-name="${name}" onclick="toggleInterest('${name}')">${name}</button>
+`).join('');
+
+function selectSingle(group, id, containerId){
+  answers[group] = (group==='budget') ? parseInt(id) : id;
+  document.querySelectorAll(`#${containerId} .choice`).forEach(c=>{
+    c.classList.toggle('selected', c.dataset.id === id);
+  });
+  const idx = {relationship:0, occasion:1, ageRange:2, budget:4}[group];
+  document.getElementById('next'+idx).disabled = false;
+}
+function toggleInterest(name){
+  const i = answers.interests.indexOf(name);
+  if(i>-1) answers.interests.splice(i,1); else answers.interests.push(name);
+  document.querySelectorAll('#interestChips .chip').forEach(c=>{
+    c.classList.toggle('selected', answers.interests.includes(c.dataset.name));
+  });
+  refreshInterestNav();
+}
+function onCustomInterestInput(){
+  answers.customInterest = document.getElementById('customInterest').value;
+  refreshInterestNav();
+}
+function refreshInterestNav(){
+  document.getElementById('next3').disabled = answers.interests.length===0 && !answers.customInterest.trim();
+}
+
+/* ---------------- STEP NAV ---------------- */
+function renderProgress(){
+  const bar = document.getElementById('progressBar');
+  let html = '';
+  for(let i=0;i<totalSteps;i++){
+    html += `<div class="tag-node ${i<step?'done':''} ${i===step?'active':''}"></div>`;
+    if(i<totalSteps-1) html += `<div class="string-seg"></div>`;
+  }
+  bar.innerHTML = html;
+}
+function showStep(){
+  document.querySelectorAll('.stage').forEach(s=>{
+    s.classList.toggle('visible', parseInt(s.dataset.step)===step);
+  });
+  renderProgress();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function nextStep(){ if(step<totalSteps-1){ step++; showStep(); } }
+function prevStep(){ if(step>0){ step--; showStep(); } }
+showStep();
+
+/* ---------------- SUGGESTION ENGINE ---------------- */
+function computeMatches(){
+  const kw = (answers.freeText + ' ' + answers.customInterest).toLowerCase();
+  const keywordMap = {
+    'Foodie & Coffee':['coffee','cook','food','wine','tea','baking','bake'],
+    'Outdoors & Adventure':['hik','camp','climb','trail','outdoor'],
+    'Bookworm':['book','read','novel'],
+    'Tech & Gadgets':['tech','gadget','phone','computer','gaming'],
+    'Fashion & Style':['fashion','style','clothes','outfit'],
+    'Home & Cozy':['cozy','home','apartment','decorat'],
+    'Fitness & Wellness':['gym','fitness','run','yoga','workout'],
+    'Creative & Crafty':['art','paint','craft','draw','creative'],
+    'Music':['music','guitar','vinyl','band','concert'],
+    'Travel':['travel','trip','flight','vacation'],
+    'Pets & Animals':['dog','cat','pet','puppy','kitten'],
+    'Games':['game','board game','puzzle'],
+    'Gardening':['garden','plant','flower'],
+    'Self-care & Spa':['spa','relax','self-care','skincare'],
+  };
+  const bonusInterests = new Set();
+  Object.entries(keywordMap).forEach(([interest, words])=>{
+    if(words.some(w=>kw.includes(w))) bonusInterests.add(interest);
+  });
+
+  const scored = GIFTS.map(g=>{
+    let score = 0;
+    const reasons = [];
+    if(answers.relationship && g.rel.includes(answers.relationship)) score += 3;
+    if(answers.occasion && g.occ.includes(answers.occasion)) score += 2;
+    if(answers.ageRange && g.age.includes(answers.ageRange)) score += 1;
+    const matchedInterests = answers.interests.filter(i=>g.int.includes(i));
+    score += matchedInterests.length * 2;
+    matchedInterests.forEach(i=>reasons.push(i));
+    bonusInterests.forEach(i=>{
+      if(g.int.includes(i) && !matchedInterests.includes(i)){ score += 1.5; reasons.push(i+' (from your note)'); }
+    });
+    const tier = g.price<25?1:g.price<50?2:g.price<100?3:g.price<250?4:5;
+    if(answers.budget){
+      if(tier===answers.budget) score += 2;
+      else if(Math.abs(tier-answers.budget)===1) score += 0.5;
+      else score -= 1;
+    }
+    return {gift:g, score, reasons};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  return scored.filter(s=>s.score>0).slice(0,8);
+}
+
+function showResults(){
+  answers.freeText = document.getElementById('freeText').value;
+  matches = computeMatches();
+  document.getElementById('surveyView').style.display='none';
+  document.getElementById('checkoutView').style.display='none';
+  document.getElementById('confirmView').style.display='none';
+  document.getElementById('resultsView').style.display='block';
+
+  const relLabel = RELATIONSHIPS.find(r=>r.id===answers.relationship)?.label.toLowerCase() || 'them';
+  const occLabel = OCCASIONS.find(o=>o.id===answers.occasion)?.label.toLowerCase() || 'the occasion';
+  const interestCount = answers.interests.length + (answers.customInterest.trim() ? 1 : 0);
+  document.getElementById('resultsSub').textContent = `Matched to a ${relLabel} for ${occLabel}, based on ${interestCount} interest${interestCount===1?'':'s'} and your budget.`;
+
+  const grid = document.getElementById('resultsGrid');
+  if(matches.length===0){
+    grid.innerHTML = `<div class="empty-note">No strong matches yet — try widening your budget or picking a couple more interests.</div>`;
+    return;
+  }
+  grid.innerHTML = matches.map(m=>{
+    const g = m.gift;
+    const why = m.reasons.length ? 'Because of ' + [...new Set(m.reasons)].slice(0,2).join(' & ') : 'A safe, well-loved pick';
+    const inBasket = basket[g.id] ? true : false;
+    const links = retailerLinks(g).map(l=>`<a class="buy-link" href="${l.url}" target="_blank" rel="noopener">${icon('link',12)}${l.name}</a>`).join('');
+    return `
+    <div class="gift-tag">
+      <div class="gift-top">
+        <div class="gift-icon">${icon(g.icon,26)}</div>
+        <div class="gift-price mono">$${g.price}</div>
+      </div>
+      <div class="gift-name">${g.name}</div>
+      <div class="gift-blurb">${g.blurb}</div>
+      <div class="gift-why">${why}</div>
+      <div class="gift-links">${links}</div>
+      <div class="gift-actions">
+        <button class="btn-add ${inBasket?'added':''}" id="add-${g.id}" onclick="addToBasket(${g.id})">${inBasket?'Added':'Add to basket'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function backToSurvey(){
+  document.getElementById('resultsView').style.display='none';
+  document.getElementById('surveyView').style.display='block';
+  step = totalSteps-1; showStep();
+}
+
+/* ---------------- BASKET ---------------- */
+function addToBasket(id){
+  basket[id] = (basket[id]||0)+1;
+  updateBasketUI();
+  const btn = document.getElementById('add-'+id);
+  if(btn){ btn.classList.add('added'); btn.textContent='Added'; }
+}
+function changeQty(id, delta){
+  basket[id] = (basket[id]||0)+delta;
+  if(basket[id]<=0) delete basket[id];
+  updateBasketUI();
+  const btn = document.getElementById('add-'+id);
+  if(btn){ if(basket[id]){btn.classList.add('added'); btn.textContent='Added';} else {btn.classList.remove('added'); btn.textContent='Add to basket';} }
+}
+function removeItem(id){ delete basket[id]; updateBasketUI();
+  const btn = document.getElementById('add-'+id);
+  if(btn){btn.classList.remove('added'); btn.textContent='Add to basket';}
+}
+function basketEntries(){
+  return Object.entries(basket).map(([id,qty])=>({gift:GIFTS.find(g=>g.id===parseInt(id)), qty}));
+}
+function basketTotal(){
+  return basketEntries().reduce((sum,e)=>sum+e.gift.price*e.qty,0);
+}
+function updateBasketUI(){
+  const count = Object.values(basket).reduce((a,b)=>a+b,0);
+  document.getElementById('basketCount').textContent = count;
+  const body = document.getElementById('drawerBody');
+  const entries = basketEntries();
+  if(entries.length===0){
+    body.innerHTML = `<div class="empty-note">Your basket is empty.<br>Add a few suggestions to get started.</div>`;
+  } else {
+    body.innerHTML = entries.map(e=>`
+      <div class="basket-item">
+        <div class="basket-item-icon">${icon(e.gift.icon,20)}</div>
+        <div style="flex:1;">
+          <div class="basket-item-name">${e.gift.name}</div>
+          <div class="basket-item-price mono">$${e.gift.price} each</div>
+          <div class="qty-row">
+            <button class="qty-btn" onclick="changeQty(${e.gift.id},-1)">−</button>
+            <span class="mono">${e.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${e.gift.id},1)">+</button>
+            <button class="remove-link" onclick="removeItem(${e.gift.id})">Remove</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('drawerSubtotal').textContent = '$'+basketTotal().toFixed(0);
+}
+function openDrawer(){ document.getElementById('drawer').classList.add('open'); document.getElementById('scrim').classList.add('open'); }
+function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); document.getElementById('scrim').classList.remove('open'); }
+updateBasketUI();
+
+/* ---------------- CHECKOUT ---------------- */
+function goCheckout(){
+  closeDrawer();
+  if(Object.keys(basket).length===0){ alert('Add at least one gift to your basket first.'); return; }
+  document.getElementById('surveyView').style.display='none';
+  document.getElementById('resultsView').style.display='none';
+  document.getElementById('confirmView').style.display='none';
+  document.getElementById('checkoutView').style.display='block';
+  renderOrderSummary();
+  updateTotals();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function renderOrderSummary(){
+  const entries = basketEntries();
+  document.getElementById('orderSummary').innerHTML = entries.map(e=>{
+    const links = retailerLinks(e.gift).map(l=>`<a class="buy-link" href="${l.url}" target="_blank" rel="noopener">${icon('link',11)}${l.name}</a>`).join('');
+    return `
+    <div class="basket-item">
+      <div class="basket-item-icon">${icon(e.gift.icon,20)}</div>
+      <div style="flex:1;">
+        <div class="basket-item-name">${e.gift.name} ${e.qty>1?'× '+e.qty:''}</div>
+        <div class="basket-item-price mono">$${(e.gift.price*e.qty).toFixed(0)}</div>
+        <div class="order-item-links">${links}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function updateTotals(){
+  const sub = basketTotal();
+  const totalEl = document.getElementById('orderTotal');
+  if(selectedPath==='concierge'){
+    const fee = sub*0.15;
+    const delivery = 8;
+    const total = sub+fee+delivery;
+    totalEl.innerHTML = `
+      <div class="total-line"><span>Items subtotal</span><span class="mono">$${sub.toFixed(2)}</span></div>
+      <div class="total-line"><span>Concierge sourcing &amp; wrap fee (15%)</span><span class="mono">$${fee.toFixed(2)}</span></div>
+      <div class="total-line"><span>Delivery</span><span class="mono">$${delivery.toFixed(2)}</span></div>
+      <div class="total-line grand"><span>Total due today</span><span class="mono">$${total.toFixed(2)}</span></div>`;
+  } else {
+    totalEl.innerHTML = `<div class="total-line grand"><span>Estimated total</span><span class="mono">$${sub.toFixed(2)}</span></div>
+      <div class="total-hint">Paid separately, on each retailer's own site.</div>`;
+  }
+}
+function choosePath(path){
+  selectedPath = path;
+  document.getElementById('pathSelf').classList.toggle('selected', path==='self');
+  document.getElementById('pathConcierge').classList.toggle('selected', path==='concierge');
+  document.getElementById('selfPanel').style.display = path==='self' ? 'block':'none';
+  document.getElementById('conciergePanel').style.display = path==='concierge' ? 'block':'none';
+  if(path==='concierge' && !document.getElementById('wrapOptions').innerHTML){
+    document.getElementById('wrapOptions').innerHTML = WRAP_STYLES.map(w=>`
+      <button class="wrap-swatch ${w.id===selectedWrap?'selected':''}" data-id="${w.id}" onclick="selectWrap('${w.id}')">
+        <span class="swatch-dot" style="background:${w.color}"></span>${w.label}
+      </button>`).join('');
+  }
+  updateTotals();
+}
+function selectWrap(id){
+  selectedWrap = id;
+  document.querySelectorAll('.wrap-swatch').forEach(w=>w.classList.toggle('selected', w.dataset.id===id));
+}
+function listAsText(){
+  const entries = basketEntries();
+  let out = "Tag & Twine — Gift Shopping List\n\n";
+  entries.forEach(e=>{
+    out += `• ${e.gift.name} (x${e.qty}) — $${(e.gift.price*e.qty).toFixed(0)}\n`;
+    retailerLinks(e.gift).forEach(l=>{ out += `   ${l.name}: ${l.url}\n`; });
+  });
+  out += `\nEstimated total: $${basketTotal().toFixed(0)}`;
+  return out;
+}
+function copyList(){
+  navigator.clipboard.writeText(listAsText()).then(()=>alert('List copied to clipboard.'));
+}
+function emailList(){
+  const body = encodeURIComponent(listAsText());
+  window.location.href = `mailto:?subject=${encodeURIComponent('My gift shopping list')}&body=${body}`;
+}
+
+/* ---------------- PAYMENT FORMATTING ---------------- */
+function formatCardNumber(el){
+  let v = el.value.replace(/\D/g,'').slice(0,16);
+  el.value = v.replace(/(.{4})/g,'$1 ').trim();
+}
+function formatExpiry(el){
+  let v = el.value.replace(/\D/g,'').slice(0,4);
+  if(v.length>=3) v = v.slice(0,2)+'/'+v.slice(2);
+  el.value = v;
+}
+
+function placeConciergeOrder(){
+  const requiredAddr = ['rName','rStreet','rCity','rState','rZip'];
+  for(const id of requiredAddr){
+    if(!document.getElementById(id).value.trim()){
+      document.getElementById(id).focus();
+      alert('Please fill in the delivery address before confirming.');
+      return;
+    }
+  }
+  const cardName = document.getElementById('cardName').value.trim();
+  const cardNumberRaw = document.getElementById('cardNumber').value.replace(/\s/g,'');
+  const cardExpiry = document.getElementById('cardExpiry').value.trim();
+  const cardCvc = document.getElementById('cardCvc').value.trim();
+  if(!cardName){ document.getElementById('cardName').focus(); alert('Please enter the name on the card.'); return; }
+  if(!/^\d{13,16}$/.test(cardNumberRaw)){ document.getElementById('cardNumber').focus(); alert('Please enter a valid card number.'); return; }
+  if(!/^\d{2}\/\d{2}$/.test(cardExpiry)){ document.getElementById('cardExpiry').focus(); alert('Please enter the expiry as MM/YY.'); return; }
+  if(!/^\d{3,4}$/.test(cardCvc)){ document.getElementById('cardCvc').focus(); alert('Please enter a valid CVC.'); return; }
+
+  const sub = basketTotal();
+  const total = sub + sub*0.15 + 8;
+  const orderNo = 'TT-' + Math.floor(100000+Math.random()*899999);
+  const last4 = cardNumberRaw.slice(-4);
+
+  document.getElementById('checkoutView').style.display='none';
+  document.getElementById('confirmView').style.display='block';
+  document.getElementById('confirmOrderNo').textContent = 'Order '+orderNo;
+  document.getElementById('confirmSub').textContent =
+    `$${total.toFixed(2)} was charged to the card ending in ${last4}. We'll source, hand-wrap in ${WRAP_STYLES.find(w=>w.id===selectedWrap).label.toLowerCase()}, and deliver to ${document.getElementById('rName').value} by ${document.getElementById('rDate').value || 'the date you selected'}.`;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function startOver(){
+  basket = {}; selectedPath = null;
+  document.getElementById('confirmView').style.display='none';
+  document.getElementById('surveyView').style.display='block';
+  step = 0; showStep(); updateBasketUI();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+</script>
+</body>
+</html>
